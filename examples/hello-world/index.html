@@ -23,7 +23,8 @@
   </script>
   <script type="module">
     import * as THREE from "three";
-    import { SplatMesh } from "@sparkjsdev/spark";
+    import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+    import { SplatMesh, SparkRenderer } from "@sparkjsdev/spark";
     import { getAssetFileURL } from "/examples/js/get-asset-url.js";
 
     const scene = new THREE.Scene();
@@ -45,12 +46,34 @@
     butterfly.position.set(0, 0, -3);
     scene.add(butterfly);
 
+    const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight);
+    const fullscreenMaterial = new THREE.MeshBasicMaterial({ map: renderTarget.texture });
+    const fullscreenQuad = new FullScreenQuad(fullscreenMaterial);
+
+    const sparkRenderer = new SparkRenderer({renderer});
+    sparkRenderer.defaultView.useLinearToOutputTexel = true;
+    scene.add(sparkRenderer);
+
+    let useRenderTarget = true;
+    console.log("Using render target:", useRenderTarget);
     let lastTime;
     renderer.setAnimationLoop(function animate(time) {
       const deltaTime = time - (lastTime || time);
       lastTime = time;
-      renderer.render(scene, camera);
-      butterfly.rotation.y += deltaTime / 2500;
+      if (useRenderTarget) {
+        renderer.setRenderTarget(renderTarget);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        fullscreenQuad.render(renderer);
+      } else {
+        renderer.render(scene, camera);
+      }
+      // butterfly.rotation.y += deltaTime / 2500;
+    });
+
+    document.body.addEventListener('click', () => {
+      useRenderTarget = !useRenderTarget;
+      console.log("Using render target:", useRenderTarget);
     });
   </script>
 </body>
